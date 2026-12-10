@@ -54,6 +54,16 @@ pub enum TlsError {
 fn ensure_crypto_provider() {
     static INSTALL: Once = Once::new();
     INSTALL.call_once(|| {
+        // Deprecated since rustls 0.23.48 ("no support for
+        // post-quantum algorithms") - true, but there's no
+        // ring-backed replacement to switch to; ring itself doesn't
+        // implement a post-quantum key exchange. The only real fix
+        // would be switching crypto providers entirely to
+        // `aws-lc-rs`, which ADR-0016 already deliberately chose
+        // against (it needs `cmake`/`nasm` in the build toolchain,
+        // which this project's CI/contributor setup doesn't have) -
+        // not revisited here just because of this deprecation.
+        #[allow(deprecated)]
         // Only fails if a *different* provider already won the race,
         // which is fine - some provider is installed either way.
         let _ = rustls::crypto::ring::default_provider().install_default();
